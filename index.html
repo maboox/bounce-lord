@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bounce Lord · ارباب پرش — Penguin Smash</title>
+<meta name="description" content="Smash the penguin sky high! A free browser game with live serverless multiplayer.">
+<meta name="theme-color" content="#1667d9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>@font-face{font-family:'Lilita One';src:url(fonts/lilita-one.woff2) format('woff2');font-display:swap}@font-face{font-family:Vazirmatn;src:url(fonts/vazirmatn.woff2) format('woff2');font-weight:100 900;font-display:swap}</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <button id="btnPause" class="iconbtn" aria-label="menu">❚❚</button>
+  <div id="progress">
+    <div class="trophy">🏆</div>
+    <div class="bar"><div class="fill" id="progFill"></div><div class="mark" id="progMark"></div></div>
+  </div>
+  <div id="distRow"><span id="bestTag" class="tag gray">👑 0</span><span id="distTag" class="tag red">0 m</span></div>
+  <div id="coinTag" class="tag gold">🐟 0</div>
+  <div id="flaps"></div>
+  <div id="emojiBar" class="hidden">
+    <button data-emo="😂">😂</button><button data-emo="🔥">🔥</button><button data-emo="😮">😮</button><button data-emo="👏">👏</button><button data-emo="😈">😈</button>
+  </div>
+</div>
+<div id="banner" class="hidden"><span></span></div>
+<div id="toast"></div>
+
+<!-- MAIN MENU -->
+<div id="menu" class="screen">
+  <div class="logo"><span class="l1">BOUNCE</span><span class="l2">LORD</span><small>ارباب پرش</small></div>
+  <div class="menuStats"><span class="tag gold" id="menuCoins">🐟 0</span><span class="tag gray" id="menuBest">👑 0 m</span></div>
+  <button class="big green" id="btnPlay" data-t="play"></button>
+  <button class="big blue" id="btnMP" data-t="multiplayer"></button>
+  <div class="row">
+    <button class="mid orange" id="btnDaily" data-t="daily"></button>
+    <button class="mid purple" id="btnShop" data-t="shop"></button>
+  </div>
+  <div class="row">
+    <button class="small" id="btnSettings" data-t="settings"></button>
+    <button class="small" id="btnHow" data-t="how"></button>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div id="shop" class="screen hidden">
+  <div class="panel">
+    <div class="phead"><h2 data-t="shop"></h2><span class="tag gold" id="shopCoins">🐟 0</span><button class="x" data-close>✕</button></div>
+    <div class="tabs"><button class="tab active" data-tab="bats" data-t="bats"></button><button class="tab" data-tab="upgrades" data-t="upgrades"></button><button class="tab" data-tab="skins" data-t="skins"></button></div>
+    <div id="shopList" class="list"></div>
+  </div>
+</div>
+
+<!-- MULTIPLAYER -->
+<div id="mp" class="screen hidden">
+  <div class="panel">
+    <div class="phead"><h2 data-t="multiplayer"></h2><button class="x" data-close>✕</button></div>
+    <p class="hint" data-t="mpHint"></p>
+    <label data-t="yourName"></label>
+    <input id="nameInput" maxlength="14" autocomplete="off">
+    <button class="big green" id="btnCreate" data-t="createRoom"></button>
+    <div class="or" data-t="or"></div>
+    <div class="row"><input id="codeInput" maxlength="6" placeholder="CODE" autocomplete="off" style="text-transform:uppercase"><button class="mid blue" id="btnJoin" data-t="join"></button></div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen hidden">
+  <div class="panel">
+    <div class="phead"><h2><span data-t="room"></span> <span id="roomCode" class="code"></span></h2><button class="x" id="btnLeave">✕</button></div>
+    <div class="row"><button class="small" id="btnCopy" data-t="copyLink"></button><span id="netStatus" class="hint"></span></div>
+    <div id="playerList" class="list"></div>
+    <label class="check"><input type="checkbox" id="fairChk" checked> <span data-t="fairMode"></span></label>
+    <button class="big green" id="btnStartRace" data-t="startRace"></button>
+    <p class="hint" id="waitHost" data-t="waitHost"></p>
+    <div class="row emo">
+      <button data-emo="👋">👋</button><button data-emo="😂">😂</button><button data-emo="🔥">🔥</button><button data-emo="😎">😎</button><button data-emo="👏">👏</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="screen hidden">
+  <div class="panel center">
+    <h2 id="resTitle"></h2>
+    <div class="bigdist" id="resDist">0 m</div>
+    <div id="resNew" class="newrec hidden" data-t="newRecord"></div>
+    <div class="resgrid">
+      <div><small data-t="best"></small><b id="resBest">0</b></div>
+      <div><small data-t="hit"></small><b id="resHit">-</b></div>
+      <div><small data-t="earned"></small><b id="resCoins">0</b></div>
+    </div>
+    <div id="raceBoard" class="list hidden"></div>
+    <button class="big green" id="btnAgain" data-t="again"></button>
+    <div class="row"><button class="mid purple" id="btnResShop" data-t="shop"></button><button class="mid blue" id="btnResMenu" data-t="menu"></button></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="screen hidden">
+  <div class="panel">
+    <div class="phead"><h2 data-t="settings"></h2><button class="x" data-close>✕</button></div>
+    <div class="row"><button class="mid blue" id="btnLang">فارسی / English</button><button class="mid orange" id="btnMute"></button></div>
+    <div class="row"><button class="mid" id="btnQuality"></button></div>
+    <h3 data-t="leaderboard"></h3>
+    <div id="topList" class="list"></div>
+    <button class="small danger" id="btnReset" data-t="reset"></button>
+  </div>
+</div>
+
+<!-- HOW TO -->
+<div id="how" class="screen hidden">
+  <div class="panel">
+    <div class="phead"><h2 data-t="how"></h2><button class="x" data-close>✕</button></div>
+    <div id="howText" class="howtext"></div>
+  </div>
+</div>
+
+<div id="countdown" class="hidden"></div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
