@@ -64,13 +64,13 @@ const G = {
 const net = new Net();
 
 function gear() {
-  if (G.fair) return { power: 1.32 * 1.24, e: 0.6, flaps: 3, magnet: 2, mu: 0.08 };
+  if (G.fair) return { power: 1.32 * 1.24, e: 0.5, flaps: 3, magnet: 2, mu: 0.12 };
   return {
     power: BATS[S.bat].power * (1 + 0.08 * S.up.power),
-    e: 0.5 + 0.035 * S.up.bounce,
+    e: 0.4 + 0.03 * S.up.bounce,
     flaps: 1 + S.up.flaps,
     magnet: S.up.magnet,
-    mu: 0.095 * (1 - 0.09 * S.up.slide),
+    mu: 0.14 * (1 - 0.08 * S.up.slide),
   };
 }
 
@@ -79,8 +79,8 @@ function newRun(seed, opts = {}) {
   G.obs = []; G.nextX = 720; G.parts = []; G.pops = []; G.trail = [];
   G.daily = !!opts.daily; G.fair = !!opts.fair;
   const gr = gear();
-  G.pen = { x: BLOCK_X, y: HOP_BASE, vx: 0, vy: 0, rot: 0, flaps: gr.flaps, rocket: 0, squash: 0, flapAnim: 0, blink: 0, dizzy: false };
-  G.phase = 'aim'; G.swing = 0; G.swinging = false; G.hopT = 0; G.hopP = 1.15; G.hopN = 0;
+  G.pen = { eaten: false, x: BLOCK_X, y: HOP_BASE, vx: 0, vy: 0, rot: 0, flaps: gr.flaps, rocket: 0, squash: 0, flapAnim: 0, blink: 0, dizzy: false };
+  G.phase = 'aim'; G.swing = 0; G.swinging = false; G.hopT = 0; G.hopP = 1.75; G.hopN = 0;
   G.stopT = 0; G.quality = null; G.lastZone = 0; G.coinsRun = 0; G.ghostRec = []; G.ghostT = 0;
   G.ghostPlay = (!G.race && !G.daily && S.ghost && S.ghost.length > 3) ? S.ghost : null;
   G.cam.x = 150; G.cam.y = 0;
@@ -93,29 +93,36 @@ function newRun(seed, opts = {}) {
 
 // ================= world generation =================
 const WEIGHTS = {
-  ice: { fan: 3, spring: 2, drift: 2, ramp: 2, seal: 1.2, balloon: 1, rocket: 0.5, mush: 0.6, cannon: 0.4 },
-  autumn: { moose: 3, drift: 2, ramp: 2, spring: 1.5, fan: 1, balloon: 1, rocket: 0.6, cannon: 0.6 },
-  meadow: { mush: 4, fan: 1.5, spring: 1, drift: 1.5, ramp: 1.5, balloon: 1.2, moose: 1, rocket: 0.6, cannon: 0.5 },
-  candy: { mush: 3, balloon: 2, spring: 2, drift: 1.6, ramp: 1.5, rocket: 0.8, cannon: 0.9, moose: 0.6 },
-  aurora: { rocket: 1.2, balloon: 2, spring: 2, mush: 2, drift: 1.6, cannon: 1, seal: 1, moose: 0.8 },
+  ice: { fan: 2, spring: 1.2, drift: 3, ramp: 1, seal: 1, balloon: 0.6, rocket: 0.2, mush: 0.5, cannon: 0.15, wall: 1.6, slush: 2, orca: 1.2, storm: 1.2 },
+  autumn: { moose: 2, drift: 3, ramp: 1, spring: 1, fan: 0.8, balloon: 0.6, rocket: 0.25, cannon: 0.2, wall: 2, slush: 2.2, orca: 1.2, storm: 1.5 },
+  meadow: { mush: 2.5, fan: 1, spring: 0.8, drift: 3, ramp: 1, balloon: 0.6, moose: 0.8, rocket: 0.25, cannon: 0.2, wall: 2.2, slush: 2.4, orca: 1.4, storm: 1.6 },
+  candy: { mush: 2, balloon: 1, spring: 1.2, drift: 3, ramp: 1, rocket: 0.3, cannon: 0.3, moose: 0.5, wall: 2.4, slush: 2.4, orca: 1.6, storm: 1.8 },
+  aurora: { rocket: 0.4, balloon: 1, spring: 1.2, mush: 1.4, drift: 3, cannon: 0.35, seal: 0.8, moose: 0.6, wall: 2.6, slush: 2.6, orca: 1.8, storm: 2 },
 };
+const HAZ = { drift: 1, wall: 1, slush: 1, orca: 1, storm: 1 };
 function pick(w, r) { let s = 0; for (const k in w) s += w[k]; let x = r * s; for (const k in w) { x -= w[k]; if (x <= 0) return k; } return Object.keys(w)[0]; }
 function genWorld(until) {
   const rng = G.rng;
   while (G.nextX < until) {
     const x = G.nextX, m = x / PX_M, b = biomeAt(m);
-    const type = pick(WEIGHTS[b.id], rng());
+    // the further you go, the more hazards (none right at the start)
+    const w = {}; const hk = m < 60 ? 0 : 1 + Math.min(3, m / 900);
+    for (const k in WEIGHTS[b.id]) w[k] = WEIGHTS[b.id][k] * (HAZ[k] ? hk : 1);
+    const type = pick(w, rng());
     const o = { type, x, used: false, anim: 0, ph: rng() * 6 };
     if (type === 'ramp') { o.len = 150 + rng() * 80; o.h = 55 + rng() * 35; }
     if (type === 'balloon') { o.y = 140 + rng() * 380; o.col = ['#ff5252', '#ffd740', '#40c4ff', '#e040fb', '#69f0ae'][Math.floor(rng() * 5)]; }
     if (type === 'rocket') o.y = 180 + rng() * 420;
+    if (type === 'wall') o.h = 130 + rng() * 150 + Math.min(220, m / 25);
+    if (type === 'slush') o.len = 220 + rng() * 170;
+    if (type === 'storm') o.y = 260 + rng() * 520;
     G.obs.push(o);
     // coin arcs
     if (rng() < 0.45) {
       const n = 5 + Math.floor(rng() * 4), cx = x + 140 + rng() * 120, h = 90 + rng() * 380, arc = rng() < 0.5;
       for (let i = 0; i < n; i++) G.obs.push({ type: 'coin', x: cx + i * 38, y: h + (arc ? Math.sin(i / (n - 1) * Math.PI) * 60 : 0), used: false, ph: i * 0.5 });
     }
-    G.nextX += (380 + rng() * 600) * (1 + Math.min(1.2, m / 8000));
+    G.nextX += (300 + rng() * 420) * (1 + Math.min(0.5, m / 20000));
   }
 }
 
@@ -128,7 +135,7 @@ function onTap() {
     G.swinging = true; G.swingT = 0; G.contactDone = false;
     G.pendingL = launchFor(p.y); G.batHitAng = batAngleTo(p.x, p.y);
   } else if ((G.phase === 'fly' || G.phase === 'slide') && p.flaps > 0) {
-    p.flaps--; p.vy = Math.max(p.vy, 0) + 700; p.vx += 120; p.flapAnim = 1; G.phase = 'fly';
+    p.flaps--; p.vy = Math.max(p.vy, 0) + 560; p.vx += 60; p.flapAnim = 1; G.phase = 'fly';
     Sfx.flap(); burst(p.x, p.y, 8, ['#ffffff', '#2b2f6b'], 220, 'feather');
     updateFlapsUI();
   }
@@ -162,7 +169,7 @@ function step(dt) {
     G.hopT += dt;
     if (!G.swinging) {
       G.hopT += dt;
-      if (G.hopT >= G.hopP) { G.hopT -= G.hopP; G.hopN++; G.hopP = Math.max(0.8, G.hopP * 0.97); if (G.hopN > 6) { G.hopN = 0; G.hopP = 1.1; } burst(BLOCK_X, BLOCK_H, 3, ['#e6f6ff'], 80); Sfx.bounce && G.hopN % 2 === 0 && 0; }
+      if (G.hopT >= G.hopP) { G.hopT -= G.hopP; G.hopN++; G.hopP = Math.max(1.35, G.hopP * 0.97); if (G.hopN > 8) { G.hopN = 0; G.hopP = 1.75; } burst(BLOCK_X, BLOCK_H, 3, ['#e6f6ff'], 80); Sfx.bounce && G.hopN % 2 === 0 && 0; }
       p.y = hopY(G.hopT); p.x = BLOCK_X; p.rot = Math.sin(G.time * 3) * 0.08;
       p.squash = G.hopT < 0.06 ? 0.6 : Math.max(0, p.squash - dt * 4);
     }
@@ -187,17 +194,17 @@ function step(dt) {
   const gr = gear();
   if (G.phase === 'fly' || G.phase === 'slide') {
     if (p.rocket > 0) {
-      p.rocket -= dt; p.vx += 1000 * dt; p.vy += 1500 * dt;
+      p.rocket -= dt; p.vx += 700 * dt; p.vy += 1300 * dt;
       if (Math.random() < 0.7) G.parts.push({ x: p.x - 20, y: p.y - 6, vx: -200 - Math.random() * 200, vy: (Math.random() - 0.5) * 120, life: 0.5, max: 0.5, c: Math.random() < 0.5 ? '#ffab40' : '#ff5252', s: 7, k: 'dot' });
     }
     if (G.phase === 'fly') {
       p.vy -= GRAV * dt;
-      p.vx -= p.vx * 0.012 * dt;
+      p.vx -= p.vx * (0.05 + Math.abs(p.vx) / 30000) * dt; if (p.vx > 2600) p.vx = 2600; if (p.vy > 1900) p.vy = 1900;
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.rot += (p.vx * 0.0045 + 2) * dt;
       if (p.y <= R) {
         if (p.vy < -230) {
-          p.y = R; p.vy = -p.vy * gr.e; p.vx *= 0.9; p.squash = 0.8;
+          p.y = R; p.vy = -p.vy * gr.e; p.vx *= 0.8; p.squash = 0.8;
           Sfx.bounce(); burst(p.x, 4, 10, ['#ffffff', biomeAt(p.x / PX_M).shade], 260);
           G.cam.shake = Math.max(G.cam.shake, 3);
         } else { p.y = R; p.vy = 0; G.phase = 'slide'; }
@@ -249,7 +256,7 @@ function collide(p, gr) {
       if (rx >= 0 && rx <= o.len) {
         const h = rx / o.len * o.h;
         if (p.y - R < h && p.y - R > h - 50 && p.vx > 0) {
-          const a = Math.atan2(o.h, o.len), s = Math.max(Math.hypot(p.vx, p.vy), p.vx) * (o.used ? 1 : 1.08);
+          const a = Math.atan2(o.h, o.len), s = Math.max(Math.hypot(p.vx, p.vy), p.vx) * 0.92;
           p.y = h + R; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; G.phase = 'fly';
           if (!o.used) { o.used = true; popText(p.x, p.y + 50, 'WHEE!', '#40c4ff', 0.9); }
         }
@@ -261,50 +268,74 @@ function collide(p, gr) {
     switch (o.type) {
       case 'mush':
         if (Math.abs(dx) < 58 && py - R < 92 && p.vy <= 50) {
-          o.used = true; o.anim = 1; p.vy = Math.max(-p.vy * 0.9, 950); p.vx = p.vx * 1.1 + 80; p.y = 92 + R; G.phase = 'fly';
+          o.used = true; o.anim = 1; p.vy = Math.max(-p.vy * 0.75, 720); p.vx = p.vx * 0.95 + 40; p.y = 92 + R; G.phase = 'fly';
           Sfx.boing(); popText(o.x, 150, 'BOING!', '#ff5252', 1); G.coinsRun += 3;
         } break;
       case 'spring':
         if (Math.abs(dx) < 40 && py - R < 62 && p.vy <= 50) {
-          o.used = true; o.anim = 1; p.vy = Math.max(-p.vy, 1150); p.vx *= 1.06; p.y = 62 + R; G.phase = 'fly';
+          o.used = true; o.anim = 1; p.vy = Math.max(-p.vy * 0.85, 860); p.vx *= 0.97; p.y = 62 + R; G.phase = 'fly';
           Sfx.boing(); popText(o.x, 120, 'SPRING!', '#ff7043', 1); G.coinsRun += 2;
         } break;
       case 'moose':
         if (Math.abs(p.x - (o.x - 40)) < 60 && py < 140) {
-          o.used = true; o.anim = 0.001; p.vx = p.vx * 1.12 + 750; p.vy = Math.max(p.vy, 0) + 650; G.phase = 'fly';
+          o.used = true; o.anim = 0.001; p.vx = p.vx * 0.9 + 380; p.vy = Math.max(p.vy, 0) + 480; G.phase = 'fly';
           Sfx.kick(); G.cam.shake = 10; popText(o.x, 200, 'KICK!', '#ffd740', 1.2); G.coinsRun += 5;
           burst(p.x, p.y, 12, ['#ffffff', '#8e2a3c'], 300);
         } break;
       case 'fan':
         if (Math.abs(dx) < 30 && py < 76) {
-          o.used = true; o.anim = 1; p.vy = Math.max(-p.vy * 0.8, 540); p.vx *= 1.05; G.phase = 'fly';
+          o.used = true; o.anim = 1; p.vy = Math.max(-p.vy * 0.6, 420); p.vx *= 0.97; G.phase = 'fly';
           Sfx.pop(); popText(o.x, 110, '+1', '#ffffff', 0.8); G.coinsRun += 1;
         } break;
       case 'seal':
         if (Math.abs(dx - 30) < 34 && py < 110) {
-          o.used = true; o.anim = 1; p.vy = Math.max(p.vy, 0) + 820; p.vx += 220; G.phase = 'fly';
+          o.used = true; o.anim = 1; p.vy = Math.max(p.vy, 0) + 600; p.vx += 80; G.phase = 'fly';
           Sfx.boing(); popText(o.x, 160, 'NICE!', '#40c4ff', 1); G.coinsRun += 3;
         } break;
       case 'cannon':
         if (Math.abs(dx) < 48 && py < 80) {
-          o.used = true; o.anim = 1; p.vx = Math.max(p.vx, 900) + 650; p.vy = 1050; p.y = 80; G.phase = 'fly';
+          o.used = true; o.anim = 1; p.vx = Math.max(p.vx, 700) + 350; p.vy = 850; p.y = 80; G.phase = 'fly';
           Sfx.kick(); Sfx.rocket(); G.cam.shake = 16; popText(o.x, 200, 'BOOM!', '#ff6e40', 1.4); G.coinsRun += 6;
           burst(o.x + 40, 60, 24, ['#ffab40', '#ff5252', '#555'], 500);
         } break;
       case 'drift':
         if (Math.abs(dx - 10) < 62 && py - R < 46) {
-          o.used = true; p.vx *= 0.52; p.vy = Math.abs(p.vy) * 0.3 + 120; G.phase = 'fly';
+          o.used = true; p.vx *= 0.45; p.vy = Math.abs(p.vy) * 0.25 + 90; G.phase = 'fly';
           Sfx.slow(); popText(o.x, 110, 'OOF', '#90a4ae', 0.9);
           burst(o.x, 40, 22, ['#ffffff', '#c8e3fb'], 320);
         } break;
       case 'balloon':
         if (Math.hypot(dx, py - o.y) < 44) {
-          o.used = true; p.vy = Math.max(p.vy, 0) + 820; p.vx += 60; G.phase = 'fly';
+          o.used = true; p.vy = Math.max(p.vy, 0) + 560; G.phase = 'fly';
           Sfx.pop(); Sfx.boing(); burst(o.x, o.y, 14, [o.col, '#fff'], 300); G.coinsRun += 2;
+        } break;
+      case 'orca':
+        if (Math.abs(dx) < 80 && py < 170) {
+          o.used = true; o.jump = 0.001; G.phase = 'stop'; G.stopT = 0; p.vx = 0; p.vy = 0; p.y = R; p.x = o.x; p.dizzy = true; p.eaten = true;
+          Sfx.kick(); G.cam.shake = 14; popText(o.x, 220, t('chomp'), '#ff5252', 1.5);
+          burst(o.x, 40, 26, ['#ffffff', '#58a8f0'], 420);
+        } break;
+      case 'wall':
+        if (Math.abs(dx) < 30 + R && py - R < o.h && p.vx > 0) {
+          o.used = true; p.x = o.x - 30 - R; p.vx = -p.vx * 0.12; p.vy = Math.max(p.vy * 0.3, 120); G.phase = 'fly';
+          Sfx.kick(); G.cam.shake = 12; popText(o.x, o.h + 40, t('bonk'), '#90caf9', 1.3);
+          burst(o.x - 20, py, 18, ['#ffffff', '#bff0ff'], 320);
+        } break;
+      case 'storm':
+        if (Math.hypot(dx, py - o.y) < 80) {
+          o.used = true; p.vx *= 0.55; p.vy = -700; G.phase = 'fly';
+          Sfx.slow(); G.cam.shake = 9; popText(o.x, o.y + 70, t('zap'), '#ffe066', 1.2);
+          burst(p.x, p.y, 16, ['#ffe066', '#5b6a8f'], 300);
+        } break;
+      case 'slush':
+        if (dx > 0 && dx < o.len && py - R < 12) {
+          // deep slush soaks up speed while you touch it
+          p.vx -= p.vx * 3.2 * DT; if (p.vy < 0) p.vy *= 0.5;
+          if (!o.hit) { o.hit = true; Sfx.slow(); popText(p.x, 90, t('slush'), '#7fa7c6', 0.9); burst(p.x, 10, 12, ['#a9cbe4', '#ffffff'], 220); }
         } break;
       case 'rocket':
         if (Math.hypot(dx, py - o.y) < 46) {
-          o.used = true; p.rocket = 1.4; G.phase = 'fly'; Sfx.rocket(); popText(o.x, o.y + 50, 'ROCKET!', '#ffab40', 1.2); G.coinsRun += 4;
+          o.used = true; p.rocket = 0.8; G.phase = 'fly'; Sfx.rocket(); popText(o.x, o.y + 50, 'ROCKET!', '#ffab40', 1.2); G.coinsRun += 4;
         } break;
     }
   }
@@ -327,7 +358,7 @@ function updateFx(dt) {
   G.pops = G.pops.filter(q => q.life > 0);
   for (const q of G.trail) q.life -= dt;
   G.trail = G.trail.filter(q => q.life > 0);
-  for (const o of G.obs) if (o.anim > 0) o.anim = Math.max(0, o.anim - dt * 2.5);
+  for (const o of G.obs) { if (o.anim > 0) o.anim = Math.max(0, o.anim - dt * 2.5); if (o.jump > 0 && o.jump < 1) o.jump = Math.min(1, o.jump + dt * 1.3); }
   G.fanCheer = Math.max(0, G.fanCheer - dt);
   // snowflakes (screen-space)
   const want = S.low ? 30 : 80;
@@ -420,6 +451,7 @@ function render() {
   // obstacles
   for (const o of G.obs) {
     if (o.x < viewL - 300 || o.x > viewR) continue;
+    if (o.type === 'storm') { if (!o.used) { ctx.save(); ctx.translate(o.x, -o.y); A.drawStorm(ctx, G.time + o.ph); ctx.restore(); } continue; }
     ctx.save(); ctx.translate(o.x, o.type === 'coin' || o.type === 'balloon' || o.type === 'rocket' ? -o.y : 0);
     switch (o.type) {
       case 'coin': if (!o.used) A.drawCoin(ctx, G.time, o.ph); break;
@@ -433,6 +465,9 @@ function render() {
       case 'ramp': A.drawRamp(ctx, o.len, o.h, biomeAt(o.x / PX_M).accent); break;
       case 'balloon': if (!o.used) A.drawBalloon(ctx, G.time + o.ph, o.col); break;
       case 'rocket': if (!o.used) A.drawRocketPickup(ctx, G.time); break;
+      case 'orca': A.drawOrca(ctx, G.time + o.ph, o.jump || 0); break;
+      case 'wall': A.drawIceWall(ctx, o.h); break;
+      case 'slush': A.drawSlush(ctx, o.len); break;
     }
     ctx.restore();
   }
@@ -465,7 +500,7 @@ function render() {
   }
   // player
   const p = G.pen;
-  if (p && G.mode !== 'menu') {
+  if (p && G.mode !== 'menu' && !(p.eaten && (G.obs.find(o => o.jump > 0.45 && o.x === p.x) || 1))) {
     ctx.save(); ctx.translate(p.x, -p.y);
     ctx.fillStyle = 'rgba(0,40,90,0.15)'; A.ell(ctx, 0, p.y - 2, Math.max(6, 22 - p.y * 0.02), 5);
     if (p.rocket > 0) { ctx.save(); ctx.rotate(-Math.atan2(p.vy, p.vx)); A.drawRocketPickup(ctx, G.time); ctx.restore(); }
@@ -623,22 +658,51 @@ function drawAim() {
   const p = G.pen;
   if (G.swinging) return;
   const L = launchFor(p.y);
-  // dotted predicted trajectory: exactly the launch a tap gives right now
-  let x = p.x, y = p.y, vx = L.vx, vy = L.vy;
+  // dotted predicted trajectory: exactly the launch a tap gives right now (a dot every ~40 px of path)
+  let x = p.x, y = p.y, vx = L.vx, vy = L.vy, acc = 0, n = 0;
   const col = L.q === 3 ? '#ffd740' : L.q === 2 ? '#d9ffe4' : '#ffffff';
-  ctx.fillStyle = col; ctx.globalAlpha = 0.95;
-  for (let k = 0; k < 2; k++) { vy -= GRAV * 0.02; x += vx * 0.02; y += vy * 0.02; }
-  for (let i = 0; i < 32; i++) {
-    for (let k = 0; k < 3; k++) { vy -= GRAV * 0.02; vx -= vx * 0.012 * 0.02; x += vx * 0.02; y += vy * 0.02; }
+  for (let k = 0; k < 1200 && n < 26; k++) {
+    const h = 0.004; vy -= GRAV * h; vx -= vx * (0.05 + Math.abs(vx) / 30000) * h;
+    const nx = x + vx * h, ny = y + vy * h; acc += Math.hypot(nx - x, ny - y); x = nx; y = ny;
     if (y < 0) break;
-    ctx.globalAlpha = Math.max(0.3, 1 - i * 0.024);
-    const rr = Math.max(3.5, 9 - i * 0.18);
-    ctx.fillStyle = 'rgba(20,70,160,0.35)'; A.circ(ctx, x + 1.5, -y + 2, rr + 1.5);
-    ctx.fillStyle = col; A.circ(ctx, x, -y, rr);
+    if (acc >= 40) {
+      acc = 0; n++;
+      const rr = Math.max(3.5, 9 - n * 0.2);
+      ctx.globalAlpha = Math.max(0.3, 1 - n * 0.028);
+      ctx.fillStyle = 'rgba(20,70,160,0.35)'; A.circ(ctx, x + 1.5, -y + 2, rr + 1.5);
+      ctx.fillStyle = col; A.circ(ctx, x, -y, rr);
+    }
   }
   ctx.globalAlpha = 1;
-  // small angle gauge on the arc start (glows when in the sweet spot)
-  if (L.q === 3) { ctx.strokeStyle = 'rgba(255,215,64,0.8)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(p.x, -p.y, R * PSCALE + 10, 0, Math.PI * 2); ctx.stroke(); }
+  drawAngleGauge(L);
+}
+// Angle gauge beside the ice block: coloured bands show where to hit, the needle shows the angle right now.
+function drawAngleGauge(L) {
+  const cx = BLOCK_X + 92, cy = -(BLOCK_H + 18), r = 88;
+  const A0 = 8, A1 = 74, toRad = d => -d * Math.PI / 180;
+  ctx.save();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = 'rgba(15,45,110,0.38)';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r + 10, toRad(A1 + 3), toRad(A0 - 3)); ctx.closePath(); ctx.fill();
+  const band = (a, b, col) => { ctx.strokeStyle = col; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(cx, cy, r - 4, toRad(b), toRad(a)); ctx.stroke(); };
+  band(A0, A1, '#ff6b6b');
+  band(BEST_ANG - 20, BEST_ANG + 20, '#ffc93c');
+  band(BEST_ANG - 10, BEST_ANG + 10, '#7ed957');
+  band(BEST_ANG - 4, BEST_ANG + 4, '#ffffff');
+  // needle
+  const a = toRad(L.deg);
+  ctx.strokeStyle = '#1b2a5a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); ctx.stroke();
+  ctx.strokeStyle = ['#ff6b6b', '#ffc93c', '#7ed957', '#ffd740'][L.q]; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); ctx.stroke();
+  ctx.fillStyle = '#1b2a5a'; A.circ(ctx, cx, cy, 8);
+  // live label
+  ctx.font = (S.lang === 'fa' ? '900 20px Vazirmatn' : '22px "Lilita One"') + ', sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = ['#ff8a8a', '#ffd76a', '#a5f58a', '#ffe680'][L.q];
+  ctx.strokeStyle = 'rgba(10,30,80,0.6)'; ctx.lineWidth = 4;
+  const txt = t(['ok', 'good', 'great', 'perfect'][L.q]);
+  ctx.strokeText(txt, cx + 30, cy + 30); ctx.fillText(txt, cx + 30, cy + 30);
+  ctx.restore();
 }
 
 // ================= HUD / UI =================
@@ -961,4 +1025,4 @@ if (qs.get('room')) {
   showScreen('mp');
 }
 requestAnimationFrame(frame);
-window.__G = G; // debug
+window.__G = G; window.__dbg = { step, launchFor, newRun, gear }; // debug

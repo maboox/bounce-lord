@@ -419,3 +419,53 @@ export function drawCloud(ctx, s = 1, col = '#ffffff') {
   rrect(ctx, -60, -20, 120, 28, 14); ctx.fill(); circ(ctx, -20, -22, 22); circ(ctx, 16, -28, 28);
   ctx.restore();
 }
+
+// ---------- hazards (slow you down or end the run) ----------
+export function drawOrca(ctx, t, jump = 0) {
+  // jump: 0 = waiting under water, >0 = leaping (0..1)
+  ctx.save();
+  // water hole
+  ctx.fillStyle = '#2f7fd6'; ell(ctx, 0, -2, 95, 16);
+  ctx.fillStyle = '#58a8f0'; ell(ctx, 0, -5, 82, 11);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ell(ctx, -30 + Math.sin(t * 2) * 8, -6, 18, 3); ell(ctx, 32, -4, 12, 2);
+  const up = jump > 0 ? Math.sin(Math.min(1, jump) * Math.PI) * 150 : 10 + Math.sin(t * 2.4) * 6;
+  ctx.save(); ctx.beginPath(); ctx.rect(-200, -400, 400, 394); ctx.clip();
+  ctx.translate(0, -up); ctx.rotate(jump > 0 ? -0.5 + jump : -0.15);
+  ctx.fillStyle = '#1c1f3a'; ell(ctx, 0, 0, 34, 62);
+  ctx.beginPath(); ctx.moveTo(-6, -40); ctx.lineTo(-40, -70); ctx.lineTo(-2, -58); ctx.fill(); // fin
+  ctx.fillStyle = '#ffffff'; ell(ctx, 10, 18, 20, 36); ell(ctx, -14, -30, 9, 6);
+  ctx.fillStyle = '#e8435b'; ctx.beginPath(); ctx.moveTo(4, -56); ctx.lineTo(32, -34); ctx.lineTo(8, -26); ctx.fill();
+  ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(8 + i * 6, -50 + i * 6); ctx.lineTo(12 + i * 6, -44 + i * 6); ctx.lineTo(6 + i * 6, -44 + i * 6); ctx.fill(); }
+  ctx.fillStyle = '#fff'; circ(ctx, -8, -46, 6); ctx.fillStyle = '#111'; circ(ctx, -6, -46, 3);
+  ctx.restore();
+  ctx.restore();
+}
+export function drawIceWall(ctx, h = 150) {
+  ctx.save();
+  const g = ctx.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#bff0ff'); g.addColorStop(1, '#4aa8ee');
+  ctx.fillStyle = g; rrect(ctx, -26, -h, 52, h, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'; rrect(ctx, -18, -h + 10, 10, h - 20, 5); ctx.fill();
+  ctx.fillStyle = '#ffffff'; circ(ctx, -14, -h, 14); circ(ctx, 8, -h - 4, 18); circ(ctx, 24, -h + 2, 10);
+  ctx.strokeStyle = 'rgba(30,90,170,0.35)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, -h * 0.6); ctx.lineTo(6, -h * 0.5); ctx.lineTo(-4, -h * 0.35); ctx.stroke();
+  ctx.restore();
+}
+export function drawStorm(ctx, t) {
+  ctx.save();
+  ctx.fillStyle = '#5b6a8f'; circ(ctx, -40, 0, 30); circ(ctx, 0, -14, 40); circ(ctx, 42, 0, 30); rrect(ctx, -70, 0, 140, 28, 14); ctx.fill();
+  ctx.fillStyle = '#7d8bb0'; circ(ctx, -6, -22, 26); circ(ctx, -40, -6, 18);
+  // angry eyes
+  ctx.fillStyle = '#fff'; circ(ctx, -14, 4, 7); circ(ctx, 14, 4, 7); ctx.fillStyle = '#111'; circ(ctx, -12, 6, 3.5); circ(ctx, 12, 6, 3.5);
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-24, -6); ctx.lineTo(-8, 0); ctx.moveTo(24, -6); ctx.lineTo(8, 0); ctx.stroke();
+  // lightning
+  if ((t * 2) % 1 < 0.25) { ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.moveTo(-6, 30); ctx.lineTo(10, 30); ctx.lineTo(0, 52); ctx.lineTo(14, 52); ctx.lineTo(-10, 86); ctx.lineTo(-2, 60); ctx.lineTo(-14, 60); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+export function drawSlush(ctx, len = 260) {
+  ctx.save();
+  ctx.fillStyle = '#8fb7d6'; ell(ctx, len / 2, -2, len / 2, 10);
+  ctx.fillStyle = '#a9cbe4'; ell(ctx, len / 2, -4, len / 2 - 12, 6);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; for (let i = 0; i < 5; i++) ell(ctx, 30 + i * (len - 60) / 4, -5, 10, 2);
+  ctx.fillStyle = '#5d4037'; ctx.fillRect(len - 20, -48, 4, 46); ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(len - 16, -48); ctx.lineTo(len + 10, -40); ctx.lineTo(len - 16, -32); ctx.fill();
+  ctx.restore();
+}

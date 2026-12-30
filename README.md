@@ -7,7 +7,7 @@
   <img src="docs/bounce-lord-2.jpg" width="250"> <img src="docs/bounce-lord-3.jpg" width="250">
 </p>
 
-**English:** A polar bear with a bat whacks a penguin as far as it can fly. Watch the dotted arc: it shows exactly where a tap sends the penguin, and it turns gold at the best angle (PERFECT). Flap in the air, bounce off mushrooms, springs, moose and seals, unlock bats, upgrades and penguins, beat the daily map, and race friends live with serverless P2P multiplayer. English by default, Persian with the language button.
+**English:** A polar bear with a bat whacks a penguin as far as it can fly. Watch the dotted arc and the angle gauge: the arc shows exactly where a tap sends the penguin, and the needle turns green/gold in the best angle (PERFECT). The road is hard on purpose: snow piles, slush, ice walls, storm clouds and hungry orcas eat your speed or end the run, and they get thicker the further you go. Flap in the air, bounce off mushrooms, springs, moose and seals, unlock bats, upgrades and penguins, beat the daily map, and race friends live with serverless P2P multiplayer. English by default, Persian with the language button.
 
 ---
 
@@ -17,7 +17,9 @@
 ## ✨ امکانات
 - گیم‌پلی اصلی: پنگوئن روی تکه‌یخ بالا و پایین می‌پرد؛ ارتفاعش زاویه‌ی پرتاب را تعیین می‌کند و خط‌چین دقیقاً همان مسیری را نشان می‌دهد که با زدن طی می‌شود (در بهترین زاویه طلایی می‌شود). ضربه همیشه می‌خورد؛ دقت فقط قدرت را عوض می‌کند (Perfect / Great / Good / Weak). بعد پرواز، جهش روی برف و سُر خوردن
 - بال‌زدن در هوا (تعداد محدود و قابل ارتقا)
-- موانع و کمک‌ها: قارچ، فنر، گوزن لگدزن، فوک، توپ‌چی، بادکنک، موشک، سرسره یخی، کپه برف (کندکننده)، سکه ماهی
+- موانع سخت (هرچه جلوتر بروی بیشتر می‌شوند): کپه‌ی برف، گل‌وشُل، دیوار یخی، ابر طوفانی که پنگوئن را پایین می‌کوبد، و نهنگ قاتل که اگر پایین رد شوی می‌خوردت و دور تمام می‌شود
+- کمک‌ها (کم و ملایم): قارچ، فنر، گوزن لگدزن، فوک، توپ، بادکنک، موشک، سرسره‌ی یخی، سکه‌ی ماهی
+- نشانگر زاویه کنار تکه‌یخ: نوار قرمز/زرد/سبز/سفید و عقربه‌ای که زاویه‌ی لحظه‌ای را نشان می‌دهد
 - ۵ منطقه با پالت رنگی جدا: قطب یخی ← جنگل پاییزی ← دشت قارچ‌ها ← سرزمین آب‌نبات ← شب شفق قطبی
 - فروشگاه: ۸ چوب (قدرت متفاوت)، ۵ ارتقا، ۸ پنگوئن (بابانوئل، نینجا، دزد دریایی، فضانورد، طلایی …)
 - روح بهترین رکورد (Ghost) هنگام بازی + پرچم رکورد روی زمین
